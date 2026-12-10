@@ -22,7 +22,7 @@ export async function transcribeAudio(buffer: Buffer): Promise<string> {
     const transcription = await client.audio.transcriptions.create({
       file: fs.createReadStream(tmpPath),
       model: "whisper-1",
-      language: "en",
+      // language 미지정 → 자동 감지 (한국어/영어 모두 인식)
     });
     // webm opus ≈ 32kbps → 바이트 수로 재생 시간 추정 (과금은 분 단위)
     recordWhisper(buffer.length / 4000);
@@ -56,9 +56,10 @@ export async function summarizeDigest(transcript: string): Promise<string> {
         role: "system",
         content:
           `You summarize a short standup between AI agents (Foxy: problem hunter, Kitty: idea planner, Bunny: budget analyst) ` +
-          `into an English markdown digest for their boss. ` +
-          `Use exactly these sections: "### Today's Problem", "### Proposed Idea", "### Estimated Cost", "### Action Items" (2-3 bullets). ` +
-          `Be concrete and concise. English only.`,
+          `into a markdown digest for their boss. ` +
+          `Write the digest in the language predominantly used in the transcript: if it is mostly Korean, write in Korean with sections "### 오늘의 문제", "### 제안 아이디어", "### 예상 비용", "### 액션 아이템"; ` +
+          `otherwise write in English with sections "### Today's Problem", "### Proposed Idea", "### Estimated Cost", "### Action Items" (2-3 bullets each). ` +
+          `Be concrete and concise.`,
       },
       { role: "user", content: transcript },
     ],

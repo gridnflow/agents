@@ -218,7 +218,7 @@
       }
 
       .hover-name  { font-size: 13px; font-family: -apple-system, sans-serif; color: rgba(255,255,255,0.95); font-weight: 700; letter-spacing: -0.3px; }
-      .hover-role  { font-size: 10px; font-family: -apple-system, sans-serif; color: rgba(255,255,255,0.45); letter-spacing: 0.2px; }
+      .hover-role  { font-size: 10px; font-family: -apple-system, sans-serif; color: rgba(255,255,255,0.45); letter-spacing: 0.2px; text-align: center; line-height: 1.5; }
       .status-label{ font-size: 10px; font-family: -apple-system, sans-serif; color: rgba(255,255,255,0.38); letter-spacing: 0.1px; }
       /* 말풍선 */
       .bubble {
@@ -258,6 +258,26 @@
       const bar = document.getElementById("bar");
       let currentGreetAudio = null; // 전역 인사 오디오 — 에이전트 간 겹침 방지
 
+      // 우상단 버튼 영역 위에서는 호버 카드를 열지 않음 — 카드가 버튼을 덮으면
+      // card-open이 버튼을 숨겨 미팅/설정 버튼을 영영 못 누르는 데드락이 됨
+      const overBarButtons = (e) =>
+        [...document.querySelectorAll(".bar-btn")].some((b) => {
+          const r = b.getBoundingClientRect();
+          return e.clientX >= r.left - 6 && e.clientX <= r.right + 6 &&
+                 e.clientY >= r.top  - 6 && e.clientY <= r.bottom + 6;
+        });
+
+      // 버튼 숨김은 실제로 버튼과 겹치는 카드가 떠 있을 때만
+      const updateCardOpen = () => {
+        const btnRects = [...document.querySelectorAll(".bar-btn")].map((b) => b.getBoundingClientRect());
+        const overlap = [...document.querySelectorAll(".hover-card.visible")].some((c) => {
+          const r = c.getBoundingClientRect();
+          return btnRects.some((b) =>
+            r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top);
+        });
+        bar.classList.toggle("card-open", overlap);
+      };
+
       for (const agent of AGENTS) {
         const panel    = document.createElement("div"); panel.className = "panel";
         const bubble   = document.createElement("div"); bubble.className = "bubble";
@@ -271,7 +291,9 @@
         const statusDot   = document.createElement("div"); statusDot.className = "status-dot";
         const nameEl      = document.createElement("div"); nameEl.className = "hover-name"; nameEl.textContent = agent.name;
         nameRow.append(statusDot, nameEl);
-        const roleEl      = document.createElement("div"); roleEl.className = "hover-role"; roleEl.textContent = agent.role;
+        const roleEl      = document.createElement("div"); roleEl.className = "hover-role";
+        // "News Anchor · Market Intelligence" → 구분점 기준 두 줄로 나눠 중앙 정렬
+        roleEl.innerHTML = agent.role.split("·").map((s) => s.trim()).join("<br>");
         const statusLabel = document.createElement("div"); statusLabel.className = "status-label"; statusLabel.textContent = "● Idle";
 
         // 1대1 음성 대화
@@ -297,8 +319,9 @@
           const pr = p.getBoundingClientRect();
           const cr = hc.getBoundingClientRect();
 
-          // 패널 전체 + 호버 카드 통합 영역
+          // 패널 전체 + 호버 카드 통합 영역 (버튼 위에서는 카드를 열지 않음)
           const inside =
+            !overBarButtons(e) &&
             e.clientX >= Math.min(pr.left, cr.left) &&
             e.clientX <= Math.max(pr.right, cr.right) &&
             e.clientY >= Math.min(pr.top, cr.top) &&
@@ -309,7 +332,7 @@
 
           p.classList.toggle("hovered", inside || pinned);
           hc.classList.toggle("visible", inside || pinned);
-          bar.classList.toggle("card-open", !!document.querySelector(".hover-card.visible"));
+          updateCardOpen();
 
           if (leaving && !pinned) {
             if (currentGreetAudio) { currentGreetAudio.pause(); currentGreetAudio.currentTime = 0; currentGreetAudio = null; }
@@ -476,12 +499,12 @@
             stopVoice();
             hoverCard.classList.remove("visible");
             panel.classList.remove("hovered");
-            bar.classList.toggle("card-open", !!document.querySelector(".hover-card.visible"));
+            updateCardOpen();
           } else {
             pinned = true;
             hoverCard.classList.add("visible");
             panel.classList.add("hovered");
-            bar.classList.add("card-open");
+            updateCardOpen();
             startVoice();
           }
         };
