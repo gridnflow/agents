@@ -1,138 +1,132 @@
-# AI Agents — 맥 데스크탑 AI 에이전트 캐릭터
+# AI Agents — Desktop AI Agent Characters for Mac
 
-macOS 데스크탑 위에 항상 떠 있는 AI 캐릭터 바입니다. 여우·고양이·토끼 세 캐릭터가 각자의 역할(뉴스 앵커, 아이디어 플래너, 예산 분석가)을 가지고 음성으로 브리핑하고, 회의 모드에서는 사용자와 함께 릴레이 토론을 합니다.
+A bar of AI characters that floats on your macOS desktop at all times. Three characters — fox, cat, and rabbit — each take on their own role (news anchor, idea planner, budget analyst), brief you by voice, and hold a relay discussion with each other in meeting mode.
 
 ![screenshot](ui/Gemini_Image.png)
 
-## 만든 계기
+## Why I built it
 
-항상 터미널이나 브라우저를 켜고 들어가야 확인하게 되는 뉴스·아이디어·비용 체크를
-데스크탑에 상주하는 캐릭터가 알아서 매일 브리핑해주면 어떨까 하는 생각에서
-시작했다. 역할을 하나로 합치지 않고 뉴스 앵커(Foxy)·아이디어 플래너(Kitty)·예산
-분석가(Bunny) 세 캐릭터로 나눈 건, 각자 다른 페르소나와 음성을 가진 캐릭터들이
-서로의 결과물을 이어받아 토론하는 모습 자체가 — 특히 데일리 다이제스트의 릴레이
-회의에서 — 더 자연스럽고 보는 재미가 있었기 때문이다. `agent_room`과는 별개로
-진행한, "AI 에이전트를 캐릭터로 보여준다"는 같은 아이디어의 다른 실험이다.
+I kept having to open a terminal or browser just to check the news, new ideas, or cost numbers, and I wondered what it would feel like if a character living on the desktop just briefed me automatically every day. I split that into three characters instead of one — a news anchor (Foxy), an idea planner (Kitty), and a budget analyst (Bunny) — because having distinct personas and voices hand results off to each other and debate them, especially during the daily-digest relay meeting, turned out to be more natural and more fun to watch than a single do-everything assistant. This is a separate experiment from `agent_room`, built independently around the same underlying idea of showing AI agents as characters.
 
-## 캐릭터
+## Characters
 
-| 캐릭터 | 이름 | 역할 | 기본 브리핑 시간 |
+| Character | Name | Role | Default briefing time |
 |---|---|---|---|
-| 🦊 여우 | **Foxy** | 뉴스 앵커 — 인터넷/뉴스에서 사람들의 불만·문제·미충족 니즈를 헌팅 | 09:00 |
-| 🐱 고양이 | **Kitty** | 아이디어 플래너 — Foxy가 찾은 문제를 실행 가능한 아이디어·전략으로 전개 | 11:00 |
-| 🐰 토끼 | **Bunny** | 예산 분석가 — API·SaaS·인프라 비용을 숫자로 분석 | 14:00 |
+| 🦊 Fox | **Foxy** | News anchor — hunts the internet/news for people's complaints, problems, and unmet needs | 09:00 |
+| 🐱 Cat | **Kitty** | Idea planner — turns the problems Foxy finds into actionable ideas and strategies | 11:00 |
+| 🐰 Rabbit | **Bunny** | Budget analyst — breaks down API/SaaS/infra costs with real numbers | 14:00 |
 
-회의 모드에서는 인사 후 Foxy가 먼저 문제를 던지고 → Kitty가 아이디어로 받는 릴레이 구조로 설계되어 있습니다.
+Meeting mode is designed as a relay: after greetings, Foxy raises a problem first, then Kitty picks it up with an idea.
 
-## 주요 기능
+## Key features
 
-- **데스크탑 바**: 투명·프레임리스·항상 위(always-on-top) 창에 캐릭터 비디오가 떠 있고, 드래그로 위치 이동(위치는 자동 저장·복원)
-- **데일리 다이제스트 (자동 아침 회의)**: 매일 설정 시각(기본 09:00)에 에이전트들끼리 자동 릴레이 회의(Foxy 문제 제기 → Kitty 아이디어 → Bunny 비용 → Kitty 런칭 전술)를 열고, 결과를 `digests/YYYY-MM-DD.md`에 요약 + 회의록(영어)으로 저장. 완료되면 Foxy가 음성으로 알려줍니다. 바의 📋 버튼으로 수동 실행도 가능
-- **음성 브리핑**: NewsAPI로 키워드 뉴스 수집 → OpenAI(gpt-4o)로 요약 → ElevenLabs TTS로 캐릭터별 목소리 재생
-- **회의(Meeting) 모드**: 3캐릭터 그룹 채팅. 대화 히스토리를 유지하며 각 에이전트가 페르소나에 맞게 응답
-- **영속 대화 기억**: 모든 대화(바 1:1, 회의, 다이제스트)가 `memory/conversations.json`에 에이전트별로 저장되어 앱을 껐다 켜도 이어집니다 — "어제 그 아이디어 어떻게 됐지?"가 가능
-- **음성 입력**: 마이크 녹음 → OpenAI Whisper STT로 텍스트 변환
-- **스케줄러**: node-schedule 기반, 캐릭터별 브리핑 시간을 설정창에서 변경 가능 (현재 자동 브리핑은 `main.ts`에서 비활성화 상태)
-- **인사말 캐싱**: 인사 음성은 최초 1회만 생성해 디스크에 저장, 이후 실행에서는 재사용 (TTS 크레딧 0)
-- **글로벌 단축키**: `⌘⇧Space` — 다른 앱을 쓰다가도 바로 Foxy와 음성 대화 시작/종료
-- **설정창**: API 키, 캐릭터별 Voice ID, 스케줄, 사용자 프로필을 GUI에서 편집 (`.env` + `settings.json`에 저장)
-- **메뉴바 위젯 + 앱 아이콘**: 메뉴바 트레이에서 바 표시/숨김, 다이제스트 실행, 회의·설정 열기 가능. "Today's Digest" 위젯 창으로 최신 다이제스트를 바로 확인. 캐릭터 3인방 앱 아이콘(`assets/icon/agents.icns`)이 독에 표시됩니다
+- **Desktop bar**: a transparent, frameless, always-on-top window shows the character video; drag to reposition, and the position is saved and restored automatically.
+- **Daily digest (automatic morning meeting)**: at a configured time each day (09:00 by default) the agents hold an automatic relay meeting — Foxy raises a problem → Kitty proposes an idea → Bunny checks the cost → Kitty proposes launch tactics — and saves the result as a summary plus full meeting transcript (in English) to `digests/YYYY-MM-DD.md`. Foxy announces by voice when it's done. The 📋 button on the bar also triggers it manually.
+- **Voice briefings**: NewsAPI collects keyword-matched news → OpenAI (gpt-4o) summarizes it → ElevenLabs TTS plays it back in each character's own voice.
+- **Meeting mode**: a 3-character group chat that keeps conversation history, with each agent responding in character.
+- **Persistent conversation memory**: every conversation (1:1 on the bar, meetings, digests) is saved per-agent to `memory/conversations.json`, so it carries over across app restarts — asking "what happened to that idea from yesterday?" actually works.
+- **Voice input**: records from the mic and transcribes it via OpenAI Whisper STT.
+- **Scheduler**: built on node-schedule; each character's briefing time can be changed from the settings window (automatic briefing is currently disabled in `main.ts`).
+- **Greeting caching**: each greeting line is synthesized once and cached to disk, so later runs reuse it instead of spending TTS credits again.
+- **Global shortcut**: `⌘⇧Space` — start or end a voice conversation with Foxy instantly from any other app.
+- **Settings window**: edit API keys, per-character Voice IDs, schedules, and the user profile from a GUI (persisted to `.env` + `settings.json`).
+- **Menu bar widget + app icon**: show/hide the bar, run the digest, or open the meeting/settings windows from the tray. A "Today's Digest" widget window shows the latest digest at a glance. The three-character app icon (`assets/icon/agents.icns`) appears in the Dock.
 
-## 기술 스택
+## Tech stack
 
-- **Electron 28** + **TypeScript** — 데스크탑 앱
-- **OpenAI** — gpt-4o (대화·브리핑), whisper-1 (STT)
-- **ElevenLabs** — 캐릭터별 TTS 음성
-- **NewsAPI** — 브리핑용 뉴스 수집
-- **node-schedule** — 브리핑 스케줄러
+- **Electron 28** + **TypeScript** — the desktop app
+- **OpenAI** — gpt-4o (conversation, briefings), whisper-1 (speech-to-text)
+- **ElevenLabs** — per-character TTS voices
+- **NewsAPI** — news collection for briefings
+- **node-schedule** — the briefing/digest scheduler
 
-## 시작하기
+## Getting started
 
-### 1. 설치
+### 1. Install
 
 ```bash
 npm install
 ```
 
-### 2. 환경 변수
+### 2. Environment variables
 
-프로젝트 루트에 `.env` 파일을 만듭니다 (설정창에서 GUI로 입력해도 됩니다):
+Create a `.env` file at the project root (or fill these in from the settings window GUI instead):
 
 ```env
 OPENAI_API_KEY=sk-...
 ELEVENLABS_API_KEY=...
 NEWS_API_KEY=...
 
-# ElevenLabs에서 생성한 캐릭터별 Voice ID
+# Per-character Voice IDs generated in ElevenLabs
 VOICE_FOX=...
 VOICE_CAT=...
 VOICE_RABBIT=...
 
-# (선택) 에이전트에게 전달할 사용자 소개
+# (optional) a short user profile passed to the agents
 USER_PROFILE=...
 ```
 
-### 3. 실행
+### 3. Run it
 
 ```bash
 npm run dev
 ```
 
-`dev.sh`가 TypeScript watch 컴파일과 Electron을 함께 띄웁니다. 빌드만 하려면 `npm run build`, 빌드된 결과 실행은 `npm start`.
+`dev.sh` runs the TypeScript watch compiler and Electron together. `npm run build` just builds, and `npm start` runs the built output.
 
-### 4. 배포용 .dmg 빌드
+### 4. Build a distributable .dmg
 
 ```bash
-npm run dist   # → release/AI Agents-<버전>-arm64.dmg
+npm run dist   # → release/AI Agents-<version>-arm64.dmg
 ```
 
-패키징된 앱은 `.env`·다이제스트·대화 기억·오디오를 `~/Library/Application Support/ai-agents/`에 저장합니다 (API 키는 설정창에서 입력).
+The packaged app stores `.env`, digests, conversation memory, and audio under `~/Library/Application Support/ai-agents/` (API keys can be entered from the settings window).
 
-### Bunny에게 데이터 주기
+### Feeding Bunny real data
 
-`data/` 폴더에 CSV(가계부, 지출 내역 등)를 넣으면 Bunny가 최신 파일의 통계를 근거로 답합니다.
+Drop CSVs (household budget, expense records, etc.) into the `data/` folder and Bunny will answer using statistics from the most recent file.
 
-### Foxy에게 실데이터 주기
+### Feeding Foxy real data
 
-find_complain 백엔드(`localhost:8080`)를 켜두면 Foxy가 Reddit 불만 분석 결과로 브리핑합니다. 꺼져 있으면 NewsAPI로 자동 폴백합니다. 주소는 `FIND_COMPLAIN_URL` 환경 변수로 변경 가능.
+Run the find_complain backend (`localhost:8080`) and Foxy will brief you using its Reddit complaint-analysis results instead. If it's not running, Foxy falls back to NewsAPI automatically. The address can be changed via the `FIND_COMPLAIN_URL` environment variable.
 
-## 프로젝트 구조
+## Project structure
 
 ```
 agents/
 ├── src/
-│   ├── main.ts            # Electron 메인 프로세스 — 창 관리, IPC 핸들러, 설정 저장
-│   ├── config.ts          # 에이전트 정의 (페르소나, 시스템 프롬프트, 키워드, 스케줄)
-│   ├── scheduler.ts       # node-schedule 기반 브리핑·다이제스트 스케줄러
-│   ├── digest.ts          # 자동 아침 회의 → 데일리 다이제스트 (digests/*.md)
-│   ├── memory.ts          # 에이전트별 영속 대화 기억 (memory/conversations.json)
-│   ├── preload.ts         # 렌더러 ↔ 메인 IPC 브리지
+│   ├── main.ts            # Electron main process — window management, IPC handlers, settings persistence
+│   ├── config.ts          # agent definitions (persona, system prompt, keywords, schedule)
+│   ├── scheduler.ts       # node-schedule-based briefing/digest scheduler
+│   ├── digest.ts          # automatic morning meeting → daily digest (digests/*.md)
+│   ├── memory.ts          # per-agent persistent conversation memory (memory/conversations.json)
+│   ├── preload.ts         # renderer ↔ main IPC bridge
 │   ├── agents/
-│   │   └── BaseAgent.ts   # 브리핑 / 회의 응답 / TTS 공통 로직
+│   │   └── BaseAgent.ts   # shared logic for briefing / meeting responses / TTS
 │   ├── services/
-│   │   ├── openai.ts      # gpt-4o 대화·브리핑, Whisper STT
+│   │   ├── openai.ts      # gpt-4o conversation/briefing, Whisper STT
 │   │   ├── elevenlabs.ts  # TTS
-│   │   └── news.ts        # NewsAPI 뉴스 수집
+│   │   └── news.ts        # NewsAPI news collection
 │   └── renderer/
-│       ├── bar.html       # 데스크탑 캐릭터 바
-│       ├── meeting.html   # 3-에이전트 회의창
-│       ├── digest.html    # 오늘의 다이제스트 위젯
-│       └── settings.html  # 설정창
+│       ├── bar.html       # the desktop character bar
+│       ├── meeting.html   # the 3-agent meeting window
+│       ├── digest.html    # today's digest widget
+│       └── settings.html  # settings window
 ├── assets/
-│   ├── images/            # 캐릭터 이미지·비디오
-│   ├── videos/            # 말하기 애니메이션 (webm)
-│   ├── icon/              # 앱 아이콘 (.icns, 독/트레이 PNG)
-│   └── audio/             # 생성된 TTS mp3 캐시
-└── dev.sh                 # tsc watch + electron 실행 스크립트
+│   ├── images/            # character images/video
+│   ├── videos/            # talking animations (webm)
+│   ├── icon/              # app icon (.icns, dock/tray PNGs)
+│   └── audio/             # cached generated TTS mp3s
+└── dev.sh                 # tsc watch + electron launch script
 ```
 
-동작 원리(창 구조, IPC 맵, 브리핑·회의·음성 대화 흐름)는 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)에, 예상 API 사용료는 [docs/COSTS.md](docs/COSTS.md)에 정리되어 있습니다.
+How it all actually works (window layout, the IPC map, briefing/meeting/voice-conversation flows) is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); estimated API usage costs are in [docs/COSTS.md](docs/COSTS.md).
 
-## 로드맵
+## Roadmap
 
-- [x] **자동 아침 회의 → 데일리 다이제스트**: 스케줄러와 회의 모드를 묶어 매일 아침 에이전트들끼리 자동 회의를 돌리고 결과를 마크다운 일지로 저장
-- [x] **find_complain 연동**: Foxy가 Reddit 불만 수집·분석 백엔드(find_complain)의 실데이터를 받아 브리핑 — `localhost:8080` 백엔드가 켜져 있으면 자동 사용, 꺼져 있으면 NewsAPI 폴백
-- [x] **에이전트 도구 부여**: Bunny가 `data/` 폴더의 최신 CSV(가계부/지출 내역)를 읽어 실제 숫자로 답변 (Foxy는 find_complain + NewsAPI)
-- [x] **대화 기억 영속화**: 회의 히스토리를 파일로 저장해 세션 간 연속성 확보
-- [x] **배포**: electron-builder .dmg 패키징 (`npm run dist` → `release/AI Agents-*.dmg`)
-- [x] 로그인 시 자동 시작(설정창), 글로벌 단축키 `⌘⇧Space`(어디서든 Foxy와 음성 대화 토글)
+- [x] **Automatic morning meeting → daily digest**: the scheduler and meeting mode combine to run an automatic agent meeting every morning and save the result as a markdown log
+- [x] **find_complain integration**: Foxy briefs using real data from the find_complain backend's Reddit complaint collection/analysis — used automatically when the `localhost:8080` backend is running, falling back to NewsAPI otherwise
+- [x] **Giving agents tools**: Bunny reads the latest CSV (household budget/expenses) from the `data/` folder to answer with real numbers (Foxy uses find_complain + NewsAPI)
+- [x] **Persistent conversation memory**: meeting history is saved to a file for continuity across sessions
+- [x] **Distribution**: electron-builder .dmg packaging (`npm run dist` → `release/AI Agents-*.dmg`)
+- [x] Auto-start on login (settings window), global shortcut `⌘⇧Space` (toggle a voice conversation with Foxy from anywhere)
